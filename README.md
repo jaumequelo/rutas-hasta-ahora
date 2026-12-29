@@ -11,9 +11,12 @@ Es una webapp estática: sin instalación, sin cuentas y sin claves.
 - **Sitios:** buscador de ciudades en español y de cualquier lugar, o elegir el punto en el mapa.
 - **Transportes:** coche, avión, autobús, tren, barco, moto, bici y a pie. Cada tramo puede ser distinto.
 - **Kilómetros automáticos:** por carretera, por la vía del tren o en línea recta (avión y barco). Se pueden corregir a mano.
-- **Viajes:** nombre, fechas y color. Los que tienen fecha se ordenan solos. «Añadir la vuelta» cierra el viaje con un toque.
-- **Vídeo:** MP4 de 1080 × 1920 a 30 fps, de hasta 15, 30, 45 o 60 segundos. La cámara sigue cada trayecto y al final sale el resumen con los km por transporte.
-- **Ajustes:** título, tono del mapa, un color por viaje o por transporte, nombres de los sitios e icono del transporte.
+- **Viajes:** nombre, fechas y color. «Añadir la vuelta» cierra el viaje con un toque.
+- **Ordenar:** por fecha, kilómetros o nombre, o a mano con las flechas. El vídeo sigue el mismo orden.
+- **Duplicar:** un viaje entero, o un sitio dentro del mismo viaje, en otro o en uno nuevo.
+- **Vídeo:** MP4 vertical (9:16), retrato (4:5), cuadrado u horizontal (16:9), de hasta 90 segundos, a 30 o 60 fps y en tres calidades. La cámara sigue cada trayecto y al final sale el resumen con los km por transporte.
+- **Opciones del vídeo:** cámara, duración del resumen, tono y luz del mapa, colores, estilo y grosor de la línea, tamaño de los textos, km o millas, qué textos se ven y qué viajes salen.
+- **Privacidad:** el vídeo se crea en el dispositivo de quien lo usa y no se guarda en ningún servidor. Hay que descargarlo antes de cerrar la página.
 - **Copias:** los viajes se guardan solo en el navegador. «Guardar una copia» los descarga en un archivo.
 
 ## Verla en el ordenador

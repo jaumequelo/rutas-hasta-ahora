@@ -18,6 +18,7 @@
 
 <main>
   <section class="viajes" aria-label="Tus viajes">
+    <label id="ordenar" class="campo ordenar" hidden>Ordenar los viajes por<select id="orden"></select></label>
     <div id="lista"></div>
     <button id="nuevo" class="boton ancho" type="button">Añadir otro viaje</button>
     <div class="copias">
@@ -30,9 +31,10 @@
   </section>
 
   <section class="estudio" aria-label="Tu vídeo">
+    <div class="visor">
     <div class="pantalla">
       <canvas id="previa" width="540" height="960" role="img" aria-label="Vista previa del vídeo"></canvas>
-      <p id="previa-vacia">Añade dos sitios a un viaje y aquí verás tu vídeo.</p>
+      <p id="previa-vacia"></p>
       <p id="cargando" hidden>Cargando el mapa…</p>
     </div>
     <div class="mandos">
@@ -40,19 +42,48 @@
       <input id="barra" type="range" min="0" max="1000" value="0" step="1" aria-label="Momento del vídeo">
       <output id="reloj">0:00</output>
     </div>
+    </div>
 
     <div class="ajustes">
-      <label class="campo doble">Título del vídeo<input id="titulo" type="text" maxlength="60"></label>
-      <label class="campo">Duración máxima<select id="duracion"></select></label>
-      <label class="campo">Un color por<select id="colorPor"><option value="viaje">Viaje</option><option value="transporte">Transporte</option></select></label>
-      <label class="campo">Tono<select id="tono"><option value="noche">Verde noche</option><option value="azul">Azul noche</option><option value="natural">Natural</option></select></label>
-      <label class="campo">Mapa<select id="mapa"></select></label>
-      <label class="marca"><input id="nombres" type="checkbox">Nombres de los sitios</label>
-      <label class="marca"><input id="icono" type="checkbox">Icono del transporte</label>
+      <label class="campo">Título del vídeo<input id="titulo" type="text" maxlength="60"></label>
+      <details open><summary>Formato y ritmo</summary><div class="grupo">
+        <label class="campo">Formato<select id="formato"></select></label>
+        <label class="campo">Duración máxima<select id="duracion"></select></label>
+        <label class="campo">Cámara<select id="camara"></select></label>
+        <label class="campo">Resumen final<select id="resumen"></select></label>
+      </div></details>
+      <details><summary>Mapa</summary><div class="grupo">
+        <label class="campo">Imágenes<select id="mapa"></select></label>
+        <label class="campo">Tono<select id="tono"></select></label>
+        <label class="campo">Luz<select id="luz"></select></label>
+      </div></details>
+      <details><summary>Líneas y colores</summary><div class="grupo">
+        <label class="campo">Colores<select id="colorPor"></select></label>
+        <label class="campo" id="campo-colorUnico">Color<input id="colorUnico" type="color"></label>
+        <label class="campo">Estilo de la línea<select id="linea"></select></label>
+        <label class="campo">Grosor<select id="grosor"></select></label>
+        <label class="marca"><input id="icono" type="checkbox">Icono del transporte</label>
+      </div></details>
+      <details><summary>Textos</summary><div class="grupo">
+        <label class="campo">Tamaño<select id="tamano"></select></label>
+        <label class="campo">Distancias en<select id="unidad"></select></label>
+        <label class="marca"><input id="contador" type="checkbox">Contador total</label>
+        <label class="marca"><input id="fechas" type="checkbox">Fechas</label>
+        <label class="marca"><input id="nombreViaje" type="checkbox">Nombre del viaje</label>
+        <label class="marca"><input id="kmViaje" type="checkbox">Distancia del viaje</label>
+        <label class="marca"><input id="nombres" type="checkbox">Nombres de los sitios</label>
+      </div></details>
+      <details id="grupo-incluidos"><summary>Viajes que salen <span id="incluidos-cuenta"></span></summary><div class="grupo" id="incluidos"></div></details>
+      <details><summary>Archivo</summary><div class="grupo">
+        <label class="campo">Calidad<select id="calidad"></select></label>
+        <label class="campo">Fotogramas<select id="fps"></select></label>
+      </div></details>
+      <button id="restablecer" class="enlace" type="button">Volver a las opciones iniciales</button>
     </div>
 
     <div class="crear">
       <button id="crear" class="boton principal ancho" type="button">Crear vídeo</button>
+      <p id="peso" class="nota"></p>
       <div id="progreso" hidden>
         <p><span id="progreso-texto">Creando el vídeo…</span> <button id="cancelar" class="enlace" type="button">Cancelar</button></p>
         <progress id="progreso-barra" max="1" value="0"></progress>
@@ -60,7 +91,7 @@
       <div id="listo" hidden>
         <p id="listo-texto"></p>
         <div class="fila"><a id="descargar" class="boton principal">Descargar MP4</a><button id="compartir" class="boton" type="button" hidden>Compartir</button></div>
-        <p class="nota">El vídeo no lleva sonido: añade una canción en tendencia al publicarlo en Instagram o TikTok.</p>
+        <p class="nota">Descárgalo antes de cerrar la página: el vídeo se crea en tu dispositivo y no se guarda en ningún servidor. No lleva sonido: añade una canción en tendencia al publicarlo en Instagram o TikTok.</p>
       </div>
       <p id="error" class="aviso" role="alert" hidden></p>
     </div>
@@ -71,6 +102,12 @@
   <button type="button" data-ir="viajes" aria-current="true">Viajes</button>
   <button type="button" data-ir="estudio">Vídeo</button>
 </nav>
+
+<dialog id="dialogo-duplicar" aria-labelledby="duplicar-titulo">
+  <div class="dialogo-cabeza"><h2 id="duplicar-titulo"></h2><button class="enlace" type="button" data-cerrar>Cerrar</button></div>
+  <p class="nota">¿Dónde pongo la copia?</p>
+  <div id="duplicar-donde"></div>
+</dialog>
 
 <dialog id="dialogo-mapa" aria-labelledby="mapa-titulo">
   <div class="dialogo-cabeza"><h2 id="mapa-titulo">Toca el sitio en el mapa</h2><button class="enlace" type="button" data-cerrar>Cerrar</button></div>

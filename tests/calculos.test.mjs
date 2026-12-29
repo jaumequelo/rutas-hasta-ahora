@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { distancia, circuloMaximo, longitud, simplificar } from '../js/geo.js';
-import { construirGuion, estadoEn, camaraEn, ANCHO, ALTO } from '../js/guion.js';
-import { normalizar, ordenar, kmDe, nuevoViaje } from '../js/datos.js';
+import { construirGuion, estadoEn, camaraEn, FORMATOS } from '../js/guion.js';
+import { normalizar, ordenar, kmDe, nuevoViaje, copiarViaje, ajustesIniciales, LISTAS } from '../js/datos.js';
 import { crearMp4 } from '../js/mp4.js';
 
 const MADRID = [-3.7038, 40.4168], TOKIO = [139.6917, 35.6895], LA = [-118.2437, 34.0522], NZ = [174.7633, -36.8485];
@@ -34,12 +34,12 @@ test('el contador empieza en 0, no baja nunca y acaba en el total', () => {
 
 test('el punto siempre está dentro del encuadre, también al cruzar el Pacífico', () => {
   const muchos = Array.from({ length: 40 }, (_, i) => viaje(MADRID, [i * 4 - 80, 30 - i]));
-  for (const viajes of [[viaje(MADRID, TOKIO, LA, MADRID)], [viaje(MADRID, NZ, LA)], muchos]) for (const duracion of [15, 60]) {
-    const g = construirGuion(viajes, { duracion });
+  for (const viajes of [[viaje(MADRID, TOKIO, LA, MADRID)], [viaje(MADRID, NZ, LA)], muchos]) for (const duracion of [15, 60]) for (const formato of Object.keys(FORMATOS)) for (const camara of LISTAS.camara.map(c => c[0])) {
+    const g = construirGuion(viajes, { duracion, formato, camara }), { ancho: ANCHO, alto: ALTO } = g;
     for (let t = 0; t < g.tFinal; t += 1 / 30) {
       const c = camaraEn(g, t), { cabeza } = estadoEn(g, t), S = 256 * 2 ** c.zoom;
-      assert.ok(Math.abs(cabeza.x - c.x) * S < ANCHO / 2, `x en ${t}`);
-      assert.ok(Math.abs(cabeza.y - c.y) * S < ALTO / 2, `y en ${t}`);
+      assert.ok(Math.abs(cabeza.x - c.x) * S < ANCHO / 2, `x en ${t}, ${formato}, ${camara}`);
+      assert.ok(Math.abs(cabeza.y - c.y) * S < ALTO / 2, `y en ${t}, ${formato}, ${camara}`);
       assert.ok(Number.isFinite(c.zoom));
     }
   }
@@ -80,6 +80,55 @@ test('un viaje nuevo usa un color libre', () => {
 
 test('los viajes sin fecha van al final', () => {
   assert.deepEqual(ordenar([{ fecha: '' }, { fecha: '2026-05-01' }, { fecha: '2025-01-01' }]).map(v => v.fecha), ['2025-01-01', '2026-05-01', '']);
+});
+
+test('los viajes se ordenan por cada criterio y los empates no se mueven', () => {
+  const v = (nombre, fecha, km) => ({ nombre, fecha, paradas: [{}, { km }] });
+  const viajes = [v('Ámsterdam', '2026-03-01', 50), v('zamora', '', 10), v('Berlín', '2025-01-01', 900), v('', '2026-03-01', 50)];
+  const orden = c => ordenar(viajes, c).map(x => x.nombre).join();
+  assert.equal(orden('fecha'), 'Berlín,Ámsterdam,,zamora');
+  assert.equal(orden('fecha-desc'), 'Ámsterdam,,Berlín,zamora');
+  assert.equal(orden('km'), 'zamora,Ámsterdam,,Berlín');
+  assert.equal(orden('km-desc'), 'Berlín,Ámsterdam,,zamora');
+  assert.equal(orden('nombre'), 'Ámsterdam,Berlín,zamora,');
+  assert.equal(orden('manual'), 'Ámsterdam,zamora,Berlín,');
+});
+
+test('la copia de un viaje es independiente del original', () => {
+  const original = viaje(MADRID, TOKIO), copia = copiarViaje(original, [original]);
+  assert.equal(copia.nombre, 'V (copia)');
+  assert.notEqual(copia.color, original.color);
+  copia.paradas[1].km = 1;
+  assert.ok(original.paradas[1].km > 10000);
+  assert.equal(copia.paradas.length, 2);
+});
+
+test('un destino repetido no gasta tiempo ni rompe el vídeo', () => {
+  const v = viaje(MADRID, MADRID, TOKIO);
+  assert.equal(v.paradas[1].km, 0);
+  assert.equal(construirGuion([v]).tramos.length, 1);
+  assert.equal(construirGuion([viaje(MADRID, MADRID)]), null);
+});
+
+test('sin resumen el vídeo acaba con el contador completo', () => {
+  const g = construirGuion([viaje(MADRID, TOKIO, LA, MADRID)], { duracion: 15, resumen: 0 });
+  assert.equal(g.total, 15);
+  const e = estadoEn(g, g.total);
+  assert.ok(Math.abs(e.km - g.km) < 1e-6);
+  assert.equal(e.final, 0);
+});
+
+test('los viajes desmarcados no salen en el vídeo', () => {
+  const a = viaje(MADRID, TOKIO), b = { ...viaje(TOKIO, LA), fuera: true };
+  assert.equal(construirGuion([a, b]).viajes, 1);
+  assert.equal(construirGuion([b]), null);
+});
+
+test('los ajustes guardados se respetan y los desconocidos vuelven al inicial', () => {
+  const buenos = Object.fromEntries(Object.entries(LISTAS).map(([k, l]) => [k, l.at(-1)[0]]));
+  assert.deepEqual(normalizar({ ajustes: { ...buenos, colorUnico: '#123abc', contador: false } }).ajustes, { ...ajustesIniciales(), ...buenos, colorUnico: '#123abc', contador: false });
+  const malos = Object.fromEntries(Object.keys(ajustesIniciales()).map(k => [k, { x: 1 }]));
+  assert.deepEqual(normalizar({ ajustes: { ...malos, titulo: 'T' } }).ajustes, { ...ajustesIniciales(), titulo: 'T' });
 });
 
 test('el índice del MP4 apunta a los datos de cada bloque', async () => {

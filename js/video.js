@@ -1,14 +1,17 @@
 // Genera el MP4 fotograma a fotograma en el propio navegador. No depende de la velocidad del equipo.
-import { ANCHO, ALTO, FPS, camaraEn } from './guion.js';
+import { camaraEn } from './guion.js';
 import { dibujar, cargarLetra } from './pintor.js';
 import { crearMp4 } from './mp4.js';
 
-const CODECS = ['avc1.640028', 'avc1.4d0028', 'avc1.42e028'];
+const PERFILES = ['avc1.6400', 'avc1.4d00', 'avc1.42e0'], NIVEL = { 30: '28', 60: '2a' };
+const CALIDADES = { ligera: 5e6, normal: 12e6, alta: 20e6 };
+// Bits por segundo. Los formatos con menos píxeles y los 60 fps se compensan.
+export const flujo = ({ ancho, alto }, { calidad, fps }) => Math.round(CALIDADES[calidad] * (ancho * alto / (1080 * 1920)) * (fps === 60 ? 1.4 : 1));
 
-async function elegirCodec() {
+async function elegirCodec(guion, opciones) {
   if (!('VideoEncoder' in window)) return null;
-  for (const codec of CODECS) {
-    const config = { codec, width: ANCHO, height: ALTO, framerate: FPS, bitrate: 12_000_000, avc: { format: 'avc' } };
+  for (const perfil of PERFILES) {
+    const config = { codec: perfil + NIVEL[opciones.fps], width: guion.ancho, height: guion.alto, framerate: opciones.fps, bitrate: flujo(guion, opciones), avc: { format: 'avc' } };
     const r = await VideoEncoder.isConfigSupported(config).catch(() => null);
     if (r?.supported) return config;
   }
@@ -16,7 +19,8 @@ async function elegirCodec() {
 }
 
 export async function crearVideo({ guion, opciones, alAvanzar, alPintar, signal }) {
-  const config = await elegirCodec();
+  const { ancho: ANCHO, alto: ALTO } = guion, FPS = opciones.fps, config = await elegirCodec(guion, opciones);
+  if (!config && FPS === 60 && await elegirCodec(guion, { ...opciones, fps: 30 })) throw new Error('Este navegador no puede crear el vídeo a 60 fotogramas por segundo. Elige 30 en «Archivo».');
   if (!config) throw new Error('Este navegador no puede crear vídeos MP4. Ábrelo en Chrome, Edge o Safari actualizados.');
   await cargarLetra();
   const lienzo = document.createElement('canvas');
@@ -44,7 +48,7 @@ export async function crearVideo({ guion, opciones, alAvanzar, alPintar, signal 
     for (let f = 0; f < N; f++) {
       signal?.throwIfAborted();
       if (error) throw error;
-      if (f % 10 === 0) for (let k = f; k < Math.min(N, f + 45); k += 5) pedidas(k).forEach(c => teselas.pedir(c));
+      if (f % 10 === 0) for (let k = f; k < Math.min(N, f + FPS * 1.5); k += 5) pedidas(k).forEach(c => teselas.pedir(c));
       if (await teselas.asegurar(pedidas(f))) huecos++;
       dibujar(ctx, guion, f / FPS, opciones, 1);
       if (f % 3 === 0) alPintar?.(lienzo, f / FPS);

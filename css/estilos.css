@@ -20,11 +20,14 @@ button { cursor: pointer; }
 .cartel-total { margin: 0; font-size: clamp(1.15rem, 4.6vw, 1.75rem); font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 main { width: min(1120px, calc(100% - 32px)); margin: 20px auto 40px; display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 28px; align-items: start; }
-.estudio { position: sticky; top: 16px; }
+.estudio { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; }
+.ordenar { margin-bottom: 14px; }
 
 /* Viaje */
 .viaje { background: var(--panel); border-radius: var(--radio); margin-bottom: 16px; padding: 16px 18px 18px; }
 .viaje-cabeza { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 10px; align-items: center; }
+/* Subir, bajar, duplicar y borrar el viaje */
+.viaje-acciones { display: flex; margin-right: -8px; }
 .color { width: 30px; height: 30px; border-radius: 50%; border: 5px solid var(--tinta); background: var(--c); padding: 0; }
 .viaje-nombre { border: 0; border-bottom: 2px solid transparent; background: none; font-weight: 700; font-size: 1.2rem; padding: 4px 0; min-width: 0; width: 100%; border-radius: 0; }
 .viaje-nombre:hover { border-color: var(--linea); }
@@ -47,6 +50,7 @@ main { width: min(1120px, calc(100% - 32px)); margin: 20px auto 40px; display: g
 .parada input:hover { border-color: var(--linea); }
 .icono-boton { flex: none; width: 36px; height: 36px; border: 0; border-radius: 8px; background: none; color: var(--suave); display: grid; place-items: center; }
 .icono-boton:hover { background: #edf2ef; color: var(--tinta); }
+.icono-boton:disabled { opacity: .3; cursor: default; background: none; }
 .icono-boton svg, .tramo svg { width: 20px; height: 20px; fill: currentColor; }
 .tramo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-block: 6px; }
 .modo { display: flex; align-items: center; gap: 7px; border: 1px solid var(--linea); border-radius: 8px; padding-left: 9px; background: #fff; }
@@ -87,7 +91,7 @@ main { width: min(1120px, calc(100% - 32px)); margin: 20px auto 40px; display: g
 .nota { color: var(--suave); font-size: .9rem; margin: 6px 0 0; }
 
 /* Vídeo */
-.pantalla { position: relative; margin: 0 auto; aspect-ratio: 9 / 16; width: min(100%, calc((100vh - 330px) * 9 / 16)); min-width: 250px; border-radius: 16px; overflow: hidden; background: #0a1a24; }
+.pantalla { position: relative; margin: 0 auto; aspect-ratio: var(--forma, .5625); width: min(100%, calc((100vh - 330px) * var(--forma, .5625))); border-radius: 16px; overflow: hidden; background: #0a1a24; }
 .pantalla canvas { width: 100%; height: 100%; display: block; }
 #previa-vacia { position: absolute; inset: 0; margin: 0; display: grid; place-content: center; text-align: center; padding: 30px; color: #d5e3dd; }
 #cargando { position: absolute; left: 50%; bottom: 14px; translate: -50% 0; margin: 0; padding: 5px 12px; border-radius: 8px; background: rgb(8 22 19 / .8); color: #fff; font-size: .85rem; white-space: nowrap; }
@@ -96,11 +100,16 @@ main { width: min(1120px, calc(100% - 32px)); margin: 20px auto 40px; display: g
 .redondo svg { width: 26px; height: 26px; fill: #fff; }
 .mandos input { flex: 1; min-width: 0; accent-color: var(--cartel); }
 #reloj { font-variant-numeric: tabular-nums; min-width: 5.5em; text-align: right; font-size: .9rem; color: var(--suave); white-space: nowrap; }
-.ajustes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
+.ajustes details { border-bottom: 1px solid var(--linea); }
+.ajustes summary { padding: 12px 0; font-weight: 700; cursor: pointer; }
+.ajustes summary span { font-weight: 400; color: var(--suave); }
+.ajustes > .enlace { margin-top: 8px; }
+.grupo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px 12px; padding: 2px 0 16px; align-items: end; }
+#incluidos { grid-template-columns: minmax(0, 1fr); }
 .campo { display: grid; gap: 3px; font-size: .9rem; color: var(--suave); min-width: 0; }
-.campo.doble { grid-column: 1 / -1; }
 .campo input, .campo select { width: 100%; min-width: 0; font-size: 1rem; color: var(--tinta); border: 1px solid var(--linea); border-radius: 8px; padding: 8px 9px; background: #fff; }
-.marca { display: flex; align-items: center; gap: 8px; font-size: .9rem; }
+.campo input[type=color] { height: 42px; padding: 4px; }
+.marca { display: flex; align-items: center; gap: 8px; font-size: .9rem; min-height: 32px; overflow-wrap: anywhere; }
 .marca input { width: 18px; height: 18px; accent-color: var(--cartel); margin: 0; flex: none; }
 .crear { margin-top: 14px; }
 .crear p { margin: 8px 0; }
@@ -113,20 +122,39 @@ dialog { width: min(760px, calc(100% - 24px)); border: 0; border-radius: 14px; p
 dialog::backdrop { background: rgb(8 22 19 / .6); }
 .dialogo-cabeza { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; }
 .dialogo-cabeza h2 { margin: 0; font-size: 1.15rem; }
+#dialogo-duplicar { width: min(420px, calc(100% - 24px)); }
+#duplicar-donde { display: grid; gap: 8px; margin-top: 12px; }
+#duplicar-donde .boton { overflow-wrap: anywhere; }
 #mapa-elegir { height: min(62vh, 520px); border-radius: 10px; }
 
+/* Con sitio de sobra, las opciones van al lado de la vista previa */
+@media (min-width: 1180px) {
+  .cartel, main { width: min(1320px, calc(100% - 32px)); }
+  main { grid-template-columns: minmax(0, 1fr) 690px; }
+  .estudio { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 0 24px; align-items: start; max-height: none; overflow: visible; }
+  .visor { grid-row: 1 / 3; }
+  .pantalla { width: min(100%, calc((100vh - 130px) * var(--forma, .5625))); }
+  .ajustes { max-height: calc(100vh - 210px); overflow-y: auto; padding: 0 8px 4px 3px; }
+}
 @media (max-width: 860px) {
   main { display: block; margin-bottom: 100px; }
-  .estudio { position: static; }
+  .estudio { position: static; max-height: none; overflow: visible; }
   body[data-vista=viajes] .estudio, body[data-vista=estudio] .viajes { display: none; }
-  .pantalla { width: min(100%, calc((100vh - 290px) * 9 / 16)); }
+  .pantalla { width: min(100%, calc((100vh - 290px) * var(--forma, .5625))); }
   .pestanas { position: fixed; z-index: 10; inset: auto 0 0; display: grid; grid-template-columns: 1fr 1fr; background: #fff; border-top: 1px solid var(--linea); padding-bottom: env(safe-area-inset-bottom); }
   .pestanas button { border: 0; background: none; min-height: 56px; font-weight: 700; color: var(--suave); border-top: 4px solid transparent; }
   .pestanas [aria-current=true] { color: var(--cartel); border-color: var(--cartel); }
   .viaje { padding-inline: 14px; }
 }
 @media (max-width: 480px) {
-  .viaje-km { grid-area: 2 / 2; }
   .viaje-cabeza { row-gap: 0; }
-  .viaje-nombre { text-overflow: ellipsis; }
+  .viaje-km { grid-area: 2 / 2; }
+  .viaje-acciones { grid-area: 2 / 3 / auto / -1; }
+  .viaje-nombre { grid-column: 2 / -1; text-overflow: ellipsis; }
+}
+/* En el móvil la vista previa se queda arriba mientras se cambian las opciones */
+@media (max-width: 860px) and (min-height: 600px) {
+  .visor { position: sticky; top: 0; z-index: 3; margin: 0 -16px; padding: 8px 16px 1px; background: var(--suelo); }
+  .pantalla { width: min(100%, calc(46vh * var(--forma, .5625))); }
+  .mandos { margin: 8px 0; }
 }

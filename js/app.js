@@ -3,11 +3,11 @@ import { TRANSPORTES, COLORES } from './transportes.js';
 import { distancia } from './geo.js';
 import { buscar, nombreDe } from './lugares.js';
 import { calcularTramo, tramoDeReserva } from './rutas.js';
-import { DURACIONES, cargar, guardar, normalizar, nuevaParada, nuevoViaje, ordenar, kmDe } from './datos.js';
-import { construirGuion, camaraEn, ANCHO, ALTO } from './guion.js';
+import { LISTAS, ajustesIniciales, cargar, guardar, normalizar, nuevaParada, nuevoViaje, copiarParada, copiarViaje, ordenar, kmDe } from './datos.js';
+import { construirGuion, camaraEn, FORMATOS } from './guion.js';
 import { dibujar, cargarLetra, cifra } from './pintor.js';
-import { Teselas, MAPAS } from './mapa.js';
-import { crearVideo } from './video.js';
+import { Teselas } from './mapa.js';
+import { crearVideo, flujo } from './video.js';
 
 const $ = s => document.querySelector(s);
 const estado = cargar();
@@ -31,6 +31,8 @@ function svg(d) {
 const ICONO = {
   quitar: 'M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z',
   subir: 'M4 12l1.41 1.41L11 7.83V20h2V7.83l5.58 5.59L20 12l-8-8z',
+  bajar: 'M20 12l-1.41-1.41L13 16.17V4h-2v12.17l-5.58-5.59L4 12l8 8z',
+  duplicar: 'M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z',
   repetir: 'M17.65 6.35A8 8 0 1 0 19.73 14h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4z',
   mapa: 'M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z',
   play: 'M8 5v14l11-7z', pausa: 'M6 19h4V5H6zm8-14v14h4V5z',
@@ -43,6 +45,7 @@ function cambio({ lista = true } = {}) {
   if (!guardar(estado) && !avisoGuardar) { avisoGuardar = true; alert('No queda espacio en el navegador para guardar más viajes. Usa «Guardar una copia» para no perderlos.'); }
   if (lista) pintarLista();
   pintarTotales();
+  pintarIncluidos();
   rehacerGuion();
 }
 
@@ -55,7 +58,62 @@ async function calcular(viaje, parada) {
   const n = viaje.paradas.indexOf(parada);
   if (n < 1 || viaje.paradas[n - 1] !== desde || parada.modo !== modo || parada.coords) return;
   Object.assign(parada, { km: r.km, coords: r.coords, aviso: r.aviso });
+  if (!recolocar(viaje)) cambio();
+}
+
+/* ---------- Orden y duplicados ---------- */
+
+// Pone los viajes en el orden elegido. Si el viaje que se está editando cambia de sitio, la página lo sigue.
+function recolocar(viaje) {
+  const o = ordenar(estado.viajes, estado.ajustes.orden);
+  if (o.every((v, i) => v === estado.viajes[i])) return false;
+  const antes = estado.viajes.indexOf(viaje);
+  estado.viajes = o;
   cambio();
+  if (viaje && o.indexOf(viaje) !== antes) mostrar(viaje);
+  return true;
+}
+const mostrar = viaje => $('#lista').children[estado.viajes.indexOf(viaje)]?.scrollIntoView({ block: 'nearest' });
+
+function moverViaje(v, paso) {
+  const a = estado.viajes, n = a.indexOf(v), m = n + paso;
+  if (m < 0 || m >= a.length) return;
+  [a[n], a[m]] = [a[m], a[n]];
+  estado.ajustes.orden = $('#orden').value = 'manual';
+  cambio(); mostrar(v);
+}
+
+const calcularPendientes = v => v.paradas.slice(1).forEach(p => { if (!p.coords) calcular(v, p); });
+
+function duplicarViaje(v) {
+  const copia = copiarViaje(v, estado.viajes);
+  estado.viajes.splice(estado.viajes.indexOf(v) + 1, 0, copia);
+  cambio(); calcularPendientes(copia); mostrar(copia);
+  $(`[data-foco="n-${copia.id}"]`)?.select();
+}
+
+function duplicarDestino(viaje, p) {
+  const poner = (destino, n = destino.paradas.length) => {
+    $('#dialogo-duplicar').close();
+    const copia = Object.assign(copiarParada(p), { km: null, coords: null, aviso: '', aMano: false });
+    if (!estado.viajes.includes(destino)) estado.viajes.push(destino);
+    const ultima = destino.paradas.at(-1);
+    if (destino !== viaje && ultima) copia.modo = modoProbable(destino, p);
+    destino.paradas.splice(n, 0, copia);
+    if (!destino.nombre && destino.paradas.length > 1) destino.nombre = p.nombre;
+    cambio(); calcularPendientes(destino); // el tramo siguiente sale del mismo sitio: no cambia
+    mostrar(destino);
+    $(`[data-foco="p-${copia.id}"]`)?.focus();
+  };
+  const n = viaje.paradas.indexOf(p), esUltima = n === viaje.paradas.length - 1;
+  const opcion = (texto, hacer) => h('button', { type: 'button', className: 'boton ancho', onclick: hacer }, texto);
+  $('#duplicar-titulo').textContent = `Duplicar «${p.nombre}»`;
+  $('#duplicar-donde').replaceChildren(
+    opcion('Justo debajo', () => poner(viaje, n + 1)),
+    ...(esUltima ? [] : [opcion('Al final de este viaje', () => poner(viaje))]),
+    ...estado.viajes.filter(v => v !== viaje).map(v => opcion(`Al final de «${v.nombre || 'Viaje sin nombre'}»`, () => poner(v))),
+    opcion('En un viaje nuevo, como salida', () => poner(nuevoViaje(estado.viajes))));
+  $('#dialogo-duplicar').showModal();
 }
 
 function modoProbable(viaje, lugar) {
@@ -151,7 +209,7 @@ function elegirEnMapa(elegir) {
   }
   mapaElegir.invalidateSize();
 }
-$('[data-cerrar]').onclick = () => $('#dialogo-mapa').close();
+document.querySelectorAll('[data-cerrar]').forEach(b => { b.onclick = () => b.closest('dialog').close(); });
 
 /* ---------- Lista de viajes ---------- */
 
@@ -164,6 +222,7 @@ function pintarLista() {
 
   $('#lista').replaceChildren(...(estado.viajes.length ? estado.viajes.map(v => tarjeta(v, conservar)) : [bienvenida(conservar)]));
   $('#nuevo').hidden = !estado.viajes.length;
+  $('#ordenar').hidden = estado.viajes.length < 2;
   if (foco) $(`[data-foco="${foco}"]`)?.focus();
   if (conFoco) $(`[data-buscador="${conFoco}"]`)?.focus();
 }
@@ -183,6 +242,7 @@ function tarjeta(v, conservar) {
     filas.push(h('li', { className: `parada${v.paradas.length === 1 ? ' sola' : ''}` },
       h('input', { value: p.nombre, maxLength: 80, 'aria-label': 'Nombre del sitio en el vídeo', 'data-foco': `p-${p.id}`, oninput: e => { p.nombre = e.target.value; cambio({ lista: false }); } }),
       n > 0 && h('button', { type: 'button', className: 'icono-boton', title: 'Mover antes', 'aria-label': `Mover ${p.nombre} antes`, onclick: () => subirParada(v, p) }, svg(ICONO.subir)),
+      h('button', { type: 'button', className: 'icono-boton', title: 'Duplicar este sitio', 'aria-label': `Duplicar ${p.nombre}`, onclick: () => duplicarDestino(v, p) }, svg(ICONO.duplicar)),
       h('button', { type: 'button', className: 'icono-boton', title: 'Quitar', 'aria-label': `Quitar ${p.nombre}`, onclick: () => quitarParada(v, p) }, svg(ICONO.quitar))));
   });
   const primera = v.paradas[0], ultima = v.paradas.at(-1);
@@ -194,14 +254,18 @@ function tarjeta(v, conservar) {
   const fechaDe = (k, texto) => h('label', {}, texto, h('input', {
     type: 'date', value: v[k], 'data-foco': `${k}-${v.id}`, max: '9999-12-31',
     onchange: e => { v[k] = e.target.value; cambio({ lista: false }); },
-    onblur: () => { const o = ordenar(estado.viajes); if (o.some((x, i) => x !== estado.viajes[i])) { estado.viajes = o; setTimeout(cambio); } },
+    onblur: () => setTimeout(recolocar, 250, v),
   }));
   const tarjeta = h('article', { className: 'viaje', 'aria-label': v.nombre || 'Viaje sin nombre' },
     h('div', { className: 'viaje-cabeza' },
       h('button', { type: 'button', className: 'color', title: 'Cambiar color', 'aria-label': 'Cambiar el color del viaje', 'data-foco': `c-${v.id}`, onclick: () => { v.color = COLORES[(COLORES.indexOf(v.color) + 1) % COLORES.length]; cambio(); } }),
-      h('input', { className: 'viaje-nombre', value: v.nombre, maxLength: 80, placeholder: 'Nombre del viaje', 'aria-label': 'Nombre del viaje', 'data-foco': `n-${v.id}`, oninput: e => { v.nombre = e.target.value; cambio({ lista: false }); } }),
+      h('input', { className: 'viaje-nombre', value: v.nombre, maxLength: 80, placeholder: 'Nombre del viaje', 'aria-label': 'Nombre del viaje', 'data-foco': `n-${v.id}`, oninput: e => { v.nombre = e.target.value; cambio({ lista: false }); }, onblur: () => setTimeout(recolocar, 250, v) }),
       h('span', { className: 'viaje-km' }, `${cifra(kmDe(v))} km`),
-      h('button', { type: 'button', className: 'icono-boton', title: 'Borrar viaje', 'aria-label': `Borrar el viaje ${v.nombre}`, onclick: () => { if (v.paradas.length < 2 || confirm(`¿Borrar el viaje «${v.nombre}»?`)) { estado.viajes.splice(estado.viajes.indexOf(v), 1); cambio(); } } }, svg(ICONO.quitar))),
+      h('div', { className: 'viaje-acciones' },
+        estado.viajes.length > 1 && h('button', { type: 'button', className: 'icono-boton', title: 'Subir viaje', 'aria-label': `Subir el viaje ${v.nombre}`, 'data-foco': `s-${v.id}`, disabled: v === estado.viajes[0], onclick: () => moverViaje(v, -1) }, svg(ICONO.subir)),
+        estado.viajes.length > 1 && h('button', { type: 'button', className: 'icono-boton', title: 'Bajar viaje', 'aria-label': `Bajar el viaje ${v.nombre}`, 'data-foco': `b-${v.id}`, disabled: v === estado.viajes.at(-1), onclick: () => moverViaje(v, 1) }, svg(ICONO.bajar)),
+        h('button', { type: 'button', className: 'icono-boton', title: 'Duplicar viaje', 'aria-label': `Duplicar el viaje ${v.nombre}`, onclick: () => duplicarViaje(v) }, svg(ICONO.duplicar)),
+        h('button', { type: 'button', className: 'icono-boton', title: 'Borrar viaje', 'aria-label': `Borrar el viaje ${v.nombre}`, onclick: () => { if (v.paradas.length < 2 || confirm(`¿Borrar el viaje «${v.nombre}»?`)) { estado.viajes.splice(estado.viajes.indexOf(v), 1); cambio(); } } }, svg(ICONO.quitar)))),
     h('div', { className: 'fechas' }, fechaDe('fecha', 'Desde'), fechaDe('fechaFin', 'hasta')),
     h('ol', { className: 'recorrido' }, ...filas));
   tarjeta.style.setProperty('--c', v.color);
@@ -215,7 +279,7 @@ function filaTramo(v, p) {
     onchange: e => {
       const n = Number(e.target.value.replace(/\s|\./g, '').replace(',', '.'));
       if (Number.isFinite(n) && n > 0 && n <= 100000) { p.km = n; p.aMano = true; }
-      cambio();
+      if (!recolocar(v)) cambio();
     },
   });
   return h('li', { className: 'tramo' },
@@ -281,6 +345,11 @@ const opciones = () => ({ teselas, ...estado.ajustes });
 
 function rehacerGuion() {
   guion = construirGuion(estado.viajes, estado.ajustes);
+  const { ancho, alto } = FORMATOS[estado.ajustes.formato];
+  if (previa.width !== ancho / 2 || previa.height !== alto / 2) { previa.width = ancho / 2; previa.height = alto / 2; }
+  $('.pantalla').style.setProperty('--forma', ancho / alto);
+  $('#previa-vacia').textContent = estado.viajes.some(v => v.fuera && v.paradas.length > 1) ? 'Marca algún viaje en «Viajes que salen» y aquí verás tu vídeo.' : 'Añade dos sitios a un viaje y aquí verás tu vídeo.';
+  $('#peso').textContent = guion ? `${ancho} × ${alto}, ${minutos(guion.total)} min, hasta ${Math.ceil(flujo(guion, estado.ajustes) * guion.total / 8 / 1048576)} MB.` : '';
   $('#previa-vacia').hidden = !!guion;
   previa.style.visibility = guion ? '' : 'hidden';
   $('#play').disabled = $('#barra').disabled = !guion;
@@ -307,8 +376,8 @@ function cuadro(ahora) {
   if (!guion || creando || !(enMarcha || sucio)) return;
   if (enMarcha) { tiempo += paso; if (tiempo >= guion.total) { tiempo = guion.total; marcha(false); } }
   sucio = false;
-  const E = previa.width / ANCHO;
-  const pedir = t => { const c = teselas.necesarias(camaraEn(guion, Math.min(t, guion.total)), ANCHO, ALTO, E); c.forEach(x => teselas.pedir(x)); return c; };
+  const E = previa.width / guion.ancho;
+  const pedir = t => { const c = teselas.necesarias(camaraEn(guion, Math.min(t, guion.total)), guion.ancho, guion.alto, E); c.forEach(x => teselas.pedir(x)); return c; };
   $('#cargando').hidden = !teselas.faltan(pedir(tiempo));
   if (enMarcha && cuadros++ % 8 === 0) { pedir(tiempo + 0.5); pedir(tiempo + 1); pedir(tiempo + 1.6); teselas.podar(); }
   dibujar(lapiz, guion, tiempo, opciones(), E);
@@ -318,18 +387,33 @@ function cuadro(ahora) {
 
 /* ---------- Ajustes ---------- */
 
-$('#duracion').append(...DURACIONES.map(s => h('option', { value: s }, `${s} segundos`)));
-$('#mapa').append(...Object.entries(MAPAS).map(([k, m]) => h('option', { value: k }, m.nombre)));
+for (const [k, lista] of Object.entries(LISTAS)) $(`#${k}`).append(...lista.map(([valor, nombre]) => h('option', { value: valor }, nombre)));
 function pintarAjustes() {
   for (const [k, v] of Object.entries(estado.ajustes)) { const c = $(`#${k}`); if (c.type === 'checkbox') c.checked = v; else c.value = v; }
+  $('#campo-colorUnico').hidden = estado.ajustes.colorPor !== 'unico';
 }
 for (const k of Object.keys(estado.ajustes)) {
-  $(`#${k}`).addEventListener('input', e => {
-    const c = e.target;
-    estado.ajustes[k] = c.type === 'checkbox' ? c.checked : k === 'duracion' ? Number(c.value) : c.value;
+  $(`#${k}`).addEventListener('input', ({ target: c }) => {
+    estado.ajustes[k] = c.type === 'checkbox' ? c.checked : LISTAS[k] ? LISTAS[k][c.selectedIndex][0] : c.value;
     if (k === 'mapa') usarMapa();
-    cambio({ lista: false });
+    $('#campo-colorUnico').hidden = estado.ajustes.colorPor !== 'unico';
+    if (k !== 'orden' || !recolocar()) cambio({ lista: false });
   });
+}
+$('#restablecer').onclick = () => {
+  const { titulo, orden } = estado.ajustes;
+  estado.ajustes = { ...ajustesIniciales(), titulo, orden };
+  usarMapa(); pintarAjustes(); cambio({ lista: false });
+};
+
+function pintarIncluidos() {
+  const foco = document.activeElement?.dataset?.foco, viajes = estado.viajes.filter(v => v.paradas.length > 1), salen = viajes.filter(v => !v.fuera).length;
+  $('#grupo-incluidos').hidden = viajes.length < 2 && salen === viajes.length;
+  $('#incluidos-cuenta').textContent = `(${salen} de ${viajes.length})`;
+  $('#incluidos').replaceChildren(...viajes.map(v => h('label', { className: 'marca' },
+    h('input', { type: 'checkbox', checked: !v.fuera, 'data-foco': `i-${v.id}`, onchange: e => { v.fuera = !e.target.checked; cambio({ lista: false }); } }),
+    v.nombre || 'Viaje sin nombre')));
+  if (foco?.startsWith('i-')) $(`[data-foco="${foco}"]`)?.focus();
 }
 
 /* ---------- Crear vídeo ---------- */
@@ -340,7 +424,7 @@ $('#crear').onclick = async () => {
   $('#crear').hidden = $('#listo').hidden = $('#error').hidden = true;
   $('#progreso').hidden = false; $('#cargando').hidden = true;
   const bloqueo = await navigator.wakeLock?.request('screen').catch(() => null);
-  const inicio = performance.now();
+  const inicio = performance.now(), medidas = `${guion.ancho} × ${guion.alto}`;
   try {
     // Copia del guion y los ajustes: seguir editando no altera el vídeo en marcha.
     const { archivo, huecos } = await crearVideo({
@@ -358,7 +442,7 @@ $('#crear').onclick = async () => {
     Object.assign($('#descargar'), { href: urlVideo, download: nombre });
     $('#compartir').hidden = !navigator.canShare?.({ files: [fichero] });
     $('#compartir').onclick = () => navigator.share({ files: [fichero] }).catch(() => {});
-    $('#listo-texto').textContent = `Vídeo listo: 1080 × 1920, ${(archivo.size / 1048576).toFixed(1).replace('.', ',')} MB.`
+    $('#listo-texto').textContent = `Vídeo listo: ${medidas}, ${(archivo.size / 1048576).toFixed(1).replace('.', ',')} MB.`
       + (huecos ? ' Algunas imágenes del mapa no se han descargado: si ves zonas borrosas, vuelve a crearlo.' : '');
     $('#listo').hidden = false;
   } catch (e) {
@@ -380,7 +464,7 @@ document.querySelectorAll('[data-ir]').forEach(b => { b.onclick = () => {
 
 /* ---------- Arranque ---------- */
 
-const completar = () => estado.viajes.forEach(v => v.paradas.slice(1).forEach(p => { if (!p.coords) calcular(v, p); }));
-usarMapa(); pintarAjustes(); pintarLista(); pintarTotales(); rehacerGuion(); completar();
+const completar = () => estado.viajes.forEach(calcularPendientes);
+usarMapa(); pintarAjustes(); pintarLista(); pintarTotales(); pintarIncluidos(); rehacerGuion(); completar();
 cargarLetra().then(() => { sucio = true; });
 requestAnimationFrame(cuadro);

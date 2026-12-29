@@ -77,6 +77,8 @@ async function resolver(desde, hasta, modo) {
 }
 
 export function calcularTramo(desde, hasta, modo) {
+  // Dos veces el mismo sitio (al duplicar un destino): no hay nada que recorrer.
+  if (desde.lon === hasta.lon && desde.lat === hasta.lat) return Promise.resolve({ km: 0, coords: [[desde.lon, desde.lat], [hasta.lon, hasta.lat]], aviso: 'Es el mismo sitio. Muévelo con la flecha o añade otro en medio.' });
   const clave = [desde.lon, desde.lat, hasta.lon, hasta.lat, modo].join();
   // La vuelta en tren va por la misma vía que la ida.
   const ida = modo === 'tren' && hechas.get([hasta.lon, hasta.lat, desde.lon, desde.lat, modo].join());
