@@ -1,0 +1,132 @@
+@font-face { font-family: "Instrument Sans"; src: url(../fonts/instrument-sans-latin-ext-wght-normal.woff2) format("woff2"); font-weight: 400 700; font-display: swap; unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20C0; }
+@font-face { font-family: "Instrument Sans"; src: url(../fonts/instrument-sans-latin-wght-normal.woff2) format("woff2"); font-weight: 400 700; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212; }
+
+:root {
+  --suelo: #dbe4de; --panel: #fff; --tinta: #12211d; --suave: #51625c; --linea: #bccac3;
+  --cartel: #0a4a9e; --cartel-fuerte: #073a7d; --alerta: #9a3412;
+  --radio: 10px;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { color-scheme: light; }
+body { margin: 0; background: var(--suelo); color: var(--tinta); font: 400 16px/1.45 "Instrument Sans", system-ui, sans-serif; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid #f2a900; outline-offset: 2px; }
+
+/* Cartel de autovía */
+.cartel { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 16px auto 0; width: min(1120px, calc(100% - 32px)); padding: 14px 22px; background: var(--cartel); color: #fff; border-radius: 14px; box-shadow: inset 0 0 0 4px var(--cartel), inset 0 0 0 6.5px #fff; }
+.cartel h1 { margin: 0; font-size: clamp(1.15rem, 4.6vw, 1.75rem); font-weight: 700; line-height: 1.15; }
+.cartel-total { margin: 0; font-size: clamp(1.15rem, 4.6vw, 1.75rem); font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+main { width: min(1120px, calc(100% - 32px)); margin: 20px auto 40px; display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 28px; align-items: start; }
+.estudio { position: sticky; top: 16px; }
+
+/* Viaje */
+.viaje { background: var(--panel); border-radius: var(--radio); margin-bottom: 16px; padding: 16px 18px 18px; }
+.viaje-cabeza { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 10px; align-items: center; }
+.color { width: 30px; height: 30px; border-radius: 50%; border: 5px solid var(--tinta); background: var(--c); padding: 0; }
+.viaje-nombre { border: 0; border-bottom: 2px solid transparent; background: none; font-weight: 700; font-size: 1.2rem; padding: 4px 0; min-width: 0; width: 100%; border-radius: 0; }
+.viaje-nombre:hover { border-color: var(--linea); }
+.viaje-nombre::placeholder { color: var(--suave); opacity: 1; }
+.viaje-km { font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.fechas { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 8px 0 14px 40px; color: var(--suave); font-size: .9rem; }
+.fechas label { display: flex; align-items: center; gap: 6px; }
+.fechas input { border: 1px solid var(--linea); border-radius: 6px; padding: 5px 7px; background: #fff; color: var(--tinta); }
+
+.recorrido { list-style: none; margin: 0; padding: 0; }
+.recorrido li { position: relative; padding-left: 40px; }
+/* La carretera: asfalto con el color del viaje dentro */
+.recorrido li::before { content: ""; position: absolute; left: 10px; top: 0; bottom: 0; width: 10px; background: linear-gradient(90deg, var(--tinta) 3px, var(--c) 3px 7px, var(--tinta) 7px); }
+.recorrido li.parada:first-child::before { top: 50%; }
+.recorrido li.parada:nth-last-child(2)::before { bottom: 50%; }
+.recorrido li.anadir::before, .recorrido li.sola::before { display: none; }
+.parada { display: flex; align-items: center; gap: 4px; min-height: 42px; }
+.parada::after { content: ""; position: absolute; left: 6px; top: 50%; width: 18px; height: 18px; margin-top: -9px; border-radius: 50%; background: #fff; border: 4px solid var(--tinta); }
+.parada input { flex: 1; min-width: 0; border: 0; border-bottom: 2px solid transparent; background: none; font-weight: 600; padding: 6px 0; }
+.parada input:hover { border-color: var(--linea); }
+.icono-boton { flex: none; width: 36px; height: 36px; border: 0; border-radius: 8px; background: none; color: var(--suave); display: grid; place-items: center; }
+.icono-boton:hover { background: #edf2ef; color: var(--tinta); }
+.icono-boton svg, .tramo svg { width: 20px; height: 20px; fill: currentColor; }
+.tramo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-block: 6px; }
+.modo { display: flex; align-items: center; gap: 7px; border: 1px solid var(--linea); border-radius: 8px; padding-left: 9px; background: #fff; }
+.modo select { border: 0; background: none; padding: 7px 6px 7px 0; border-radius: 8px; }
+/* Hito kilométrico */
+.hito { display: flex; align-items: center; gap: 4px; background: #fff; border: 1px solid var(--linea); border-top: 7px solid var(--c); border-radius: 12px 12px 4px 4px; padding: 2px 10px 4px; font-weight: 700; }
+.hito input { width: 5.2ch; border: 0; background: none; text-align: right; font-weight: 700; padding: 2px 0; font-variant-numeric: tabular-nums; }
+.hito[data-espera] { color: var(--suave); }
+.aviso { color: var(--alerta); font-size: .9rem; margin: 0; }
+.tramo .aviso { flex-basis: 100%; }
+
+.anadir { padding-top: 8px; }
+.buscador { position: relative; display: flex; gap: 8px; }
+.buscador input { flex: 1; min-width: 0; border: 2px solid var(--linea); border-radius: 8px; padding: 10px 12px; background: #fff; }
+.buscador input::placeholder { color: var(--suave); opacity: 1; }
+.buscador ul { position: absolute; z-index: 5; top: calc(100% + 4px); left: 0; right: 0; margin: 0; padding: 4px; list-style: none; background: #fff; border: 1px solid var(--linea); border-radius: 10px; box-shadow: 0 12px 28px rgb(18 33 29 / .18); }
+.buscador li { padding: 9px 11px; border-radius: 7px; cursor: pointer; }
+.buscador li::before { display: none; }
+.buscador li[aria-selected=true] { background: #e4edf8; }
+.buscador li b { display: block; font-weight: 600; }
+.buscador li span, .buscador li.vacio { color: var(--suave); font-size: .9rem; }
+.volver { margin-top: 8px; }
+
+.inicio { background: var(--panel); border-radius: var(--radio); padding: 26px 22px; margin-bottom: 16px; }
+.inicio h2 { margin: 0 0 6px; font-size: 1.5rem; line-height: 1.2; text-wrap: balance; }
+.inicio p { margin: 0 0 18px; color: var(--suave); max-width: 52ch; }
+.inicio .enlace { margin-top: 12px; }
+
+/* Botones */
+.boton { display: inline-flex; justify-content: center; align-items: center; min-height: 46px; padding: 10px 18px; border-radius: 9px; border: 2px solid var(--cartel); background: #fff; color: var(--cartel); font-weight: 700; text-decoration: none; }
+.boton:hover { background: #e4edf8; }
+.boton.principal { background: var(--cartel); color: #fff; }
+.boton.principal:hover { background: var(--cartel-fuerte); }
+.boton:disabled { opacity: .5; cursor: not-allowed; }
+.ancho { width: 100%; }
+.enlace { border: 0; background: none; padding: 6px 0; color: var(--cartel); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.copias { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 16px; }
+.nota { color: var(--suave); font-size: .9rem; margin: 6px 0 0; }
+
+/* Vídeo */
+.pantalla { position: relative; margin: 0 auto; aspect-ratio: 9 / 16; width: min(100%, calc((100vh - 330px) * 9 / 16)); min-width: 250px; border-radius: 16px; overflow: hidden; background: #0a1a24; }
+.pantalla canvas { width: 100%; height: 100%; display: block; }
+#previa-vacia { position: absolute; inset: 0; margin: 0; display: grid; place-content: center; text-align: center; padding: 30px; color: #d5e3dd; }
+#cargando { position: absolute; left: 50%; bottom: 14px; translate: -50% 0; margin: 0; padding: 5px 12px; border-radius: 8px; background: rgb(8 22 19 / .8); color: #fff; font-size: .85rem; white-space: nowrap; }
+.mandos { display: flex; align-items: center; gap: 12px; margin: 12px 0; }
+.redondo { flex: none; width: 46px; height: 46px; border-radius: 50%; border: 0; background: var(--tinta); display: grid; place-items: center; }
+.redondo svg { width: 26px; height: 26px; fill: #fff; }
+.mandos input { flex: 1; min-width: 0; accent-color: var(--cartel); }
+#reloj { font-variant-numeric: tabular-nums; min-width: 5.5em; text-align: right; font-size: .9rem; color: var(--suave); white-space: nowrap; }
+.ajustes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
+.campo { display: grid; gap: 3px; font-size: .9rem; color: var(--suave); min-width: 0; }
+.campo.doble { grid-column: 1 / -1; }
+.campo input, .campo select { width: 100%; min-width: 0; font-size: 1rem; color: var(--tinta); border: 1px solid var(--linea); border-radius: 8px; padding: 8px 9px; background: #fff; }
+.marca { display: flex; align-items: center; gap: 8px; font-size: .9rem; }
+.marca input { width: 18px; height: 18px; accent-color: var(--cartel); margin: 0; flex: none; }
+.crear { margin-top: 14px; }
+.crear p { margin: 8px 0; }
+.fila { display: flex; gap: 10px; flex-wrap: wrap; }
+.fila > * { flex: 1; }
+progress { width: 100%; height: 10px; accent-color: var(--cartel); }
+
+.pestanas { display: none; }
+dialog { width: min(760px, calc(100% - 24px)); border: 0; border-radius: 14px; padding: 16px; color: var(--tinta); }
+dialog::backdrop { background: rgb(8 22 19 / .6); }
+.dialogo-cabeza { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; }
+.dialogo-cabeza h2 { margin: 0; font-size: 1.15rem; }
+#mapa-elegir { height: min(62vh, 520px); border-radius: 10px; }
+
+@media (max-width: 860px) {
+  main { display: block; margin-bottom: 100px; }
+  .estudio { position: static; }
+  body[data-vista=viajes] .estudio, body[data-vista=estudio] .viajes { display: none; }
+  .pantalla { width: min(100%, calc((100vh - 290px) * 9 / 16)); }
+  .pestanas { position: fixed; z-index: 10; inset: auto 0 0; display: grid; grid-template-columns: 1fr 1fr; background: #fff; border-top: 1px solid var(--linea); padding-bottom: env(safe-area-inset-bottom); }
+  .pestanas button { border: 0; background: none; min-height: 56px; font-weight: 700; color: var(--suave); border-top: 4px solid transparent; }
+  .pestanas [aria-current=true] { color: var(--cartel); border-color: var(--cartel); }
+  .viaje { padding-inline: 14px; }
+}
+@media (max-width: 480px) {
+  .viaje-km { grid-area: 2 / 2; }
+  .viaje-cabeza { row-gap: 0; }
+  .viaje-nombre { text-overflow: ellipsis; }
+}

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rutas hasta ahora</title>
+<meta name="description" content="Apunta los sitios donde has estado, suma los kilómetros y crea un vídeo vertical con tus viajes sobre el mapa.">
+<meta name="theme-color" content="#0a4a9e">
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="css/estilos.css">
+</head>
+<body data-vista="viajes">
+<header class="cartel">
+  <h1>Rutas hasta ahora</h1>
+  <p class="cartel-total"><span id="total">0</span> km</p>
+</header>
+
+<main>
+  <section class="viajes" aria-label="Tus viajes">
+    <div id="lista"></div>
+    <button id="nuevo" class="boton ancho" type="button">Añadir otro viaje</button>
+    <div class="copias">
+      <button id="guardar-copia" class="enlace" type="button">Guardar una copia</button>
+      <button id="abrir-copia" class="enlace" type="button">Abrir una copia</button>
+      <button id="borrar-todo" class="enlace" type="button">Borrar todo</button>
+      <input id="archivo" type="file" accept=".json,application/json" hidden>
+    </div>
+    <p class="nota">Tus viajes se guardan solo en este navegador.</p>
+  </section>
+
+  <section class="estudio" aria-label="Tu vídeo">
+    <div class="pantalla">
+      <canvas id="previa" width="540" height="960" role="img" aria-label="Vista previa del vídeo"></canvas>
+      <p id="previa-vacia">Añade dos sitios a un viaje y aquí verás tu vídeo.</p>
+      <p id="cargando" hidden>Cargando el mapa…</p>
+    </div>
+    <div class="mandos">
+      <button id="play" class="redondo" type="button" aria-label="Reproducir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button>
+      <input id="barra" type="range" min="0" max="1000" value="0" step="1" aria-label="Momento del vídeo">
+      <output id="reloj">0:00</output>
+    </div>
+
+    <div class="ajustes">
+      <label class="campo doble">Título del vídeo<input id="titulo" type="text" maxlength="60"></label>
+      <label class="campo">Duración máxima<select id="duracion"></select></label>
+      <label class="campo">Un color por<select id="colorPor"><option value="viaje">Viaje</option><option value="transporte">Transporte</option></select></label>
+      <label class="campo">Tono<select id="tono"><option value="noche">Verde noche</option><option value="azul">Azul noche</option><option value="natural">Natural</option></select></label>
+      <label class="campo">Mapa<select id="mapa"></select></label>
+      <label class="marca"><input id="nombres" type="checkbox">Nombres de los sitios</label>
+      <label class="marca"><input id="icono" type="checkbox">Icono del transporte</label>
+    </div>
+
+    <div class="crear">
+      <button id="crear" class="boton principal ancho" type="button">Crear vídeo</button>
+      <div id="progreso" hidden>
+        <p><span id="progreso-texto">Creando el vídeo…</span> <button id="cancelar" class="enlace" type="button">Cancelar</button></p>
+        <progress id="progreso-barra" max="1" value="0"></progress>
+      </div>
+      <div id="listo" hidden>
+        <p id="listo-texto"></p>
+        <div class="fila"><a id="descargar" class="boton principal">Descargar MP4</a><button id="compartir" class="boton" type="button" hidden>Compartir</button></div>
+        <p class="nota">El vídeo no lleva sonido: añade una canción en tendencia al publicarlo en Instagram o TikTok.</p>
+      </div>
+      <p id="error" class="aviso" role="alert" hidden></p>
+    </div>
+  </section>
+</main>
+
+<nav class="pestanas" aria-label="Vista">
+  <button type="button" data-ir="viajes" aria-current="true">Viajes</button>
+  <button type="button" data-ir="estudio">Vídeo</button>
+</nav>
+
+<dialog id="dialogo-mapa" aria-labelledby="mapa-titulo">
+  <div class="dialogo-cabeza"><h2 id="mapa-titulo">Toca el sitio en el mapa</h2><button class="enlace" type="button" data-cerrar>Cerrar</button></div>
+  <div id="mapa-elegir"></div>
+</dialog>
+<script src="vendor/leaflet/leaflet.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
