@@ -2,6 +2,8 @@
 
 Apunta los sitios donde has estado, elige cómo llegaste a cada uno y crea un vídeo vertical con todos tus viajes dibujándose sobre el mapa, con el contador de kilómetros en marcha. Listo para Reels, TikTok o Shorts.
 
+**Úsala aquí: https://jaumequelo.github.io/rutas-hasta-ahora/**
+
 Es una webapp estática: sin instalación, sin cuentas y sin claves.
 
 ## Qué hace
@@ -24,7 +26,7 @@ Después abre http://localhost:8000. Abrir `index.html` con doble clic no funcio
 
 ## Publicarla
 
-Sirve cualquier alojamiento de archivos estáticos con **https**, como GitHub Pages. Sin https, el navegador no permite crear el vídeo.
+Está en GitHub Pages: cada subida a `main` la actualiza en un par de minutos. También sirve cualquier otro alojamiento de archivos estáticos con **https**. Sin https, el navegador no permite crear el vídeo.
 
 Para crear vídeos hace falta un navegador que codifique H.264: Chrome, Edge o Safari actualizados.
 
